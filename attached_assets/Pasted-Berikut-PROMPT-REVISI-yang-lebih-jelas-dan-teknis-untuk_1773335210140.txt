@@ -1,0 +1,340 @@
+Berikut PROMPT REVISI yang lebih jelas dan teknis untuk Replit AI / Replit Agent agar dia memperbaiki project yang sudah dibuat. Prompt ini fokus pada:
+	•	Integrasi QRIS dinamis dari GitHub
+	•	Perbaikan mekanisme slot
+	•	Penambahan sound effect arcade
+	•	Revisi tema visual
+	•	Revisi sedekah barang
+
+Kamu bisa langsung paste ini ke Replit AI.
+
+⸻
+
+PROMPT REVISI UNTUK REPLIT AI AGENT
+
+Saya sudah memiliki project website Gamified Charity / Sedekah Online.
+
+Sekarang saya ingin merevisi dan memperbaiki beberapa fitur.
+
+Tolong modifikasi kode yang ada, bukan membuat ulang dari awal.
+
+⸻
+
+1. QRIS DINAMIS (PENTING)
+
+Sekarang sistem pembayaran masih hanya menampilkan gambar QRIS statis.
+
+Ini harus diperbaiki.
+
+Gunakan kode dari repository berikut:
+
+https://github.com/verssache/qris-dinamis
+
+Instruksi:
+	•	Salin implementasi dari repository tersebut.
+	•	Gunakan kode tersebut untuk mengubah QRIS statis menjadi QRIS dinamis.
+	•	Nominal QRIS harus mengikuti nominal sedekah yang dipilih user.
+
+Alur yang benar:
+	1.	Saya akan menyimpan QRIS statis saya di database atau config.
+	2.	Ketika user memilih nominal sedekah, sistem harus:
+	•	mengambil QRIS statis
+	•	memprosesnya menggunakan kode dari repo qris-dinamis
+	•	menghasilkan QRIS dinamis dengan nominal sesuai pilihan user
+	3.	QR yang ditampilkan ke user adalah QRIS dinamis hasil generate tersebut.
+
+Jangan hanya menampilkan gambar QR statis.
+
+Implementasikan fungsi seperti:
+
+generateDynamicQRIS(staticQRString, amount)
+
+Output:
+
+QR code baru yang sudah berisi nominal sedekah.
+
+⸻
+
+2. REVISI ITEM SEDEKAH BARANG
+
+Saat ini item sedekah barang masih kurang konsisten.
+
+Perbaiki agar:
+
+Jumlah sedekah barang sama dengan jumlah sedekah uang.
+
+Nominal yang digunakan:
+
+Rp5.000
+Rp20.000
+Rp50.000
+Rp100.000
+Rp150.000
+Rp500.000
+Rp1.000.000
+Rp2.000.000
+Rp3.000.000
+Rp4.000.000
+Rp5.000.000
+Rp10.000.000
+Rp15.000.000
+Rp20.000.000
+Rp25.000.000
+
+Contoh mapping barang:
+
+5k → Snack
+20k → Kopi
+50k → Paket makan sederhana
+100k → Paket sembako kecil
+150k → Paket sembako
+500k → Sepatu sekolah
+1jt → Smartphone sederhana
+2jt → Laptop bekas layak pakai
+3jt → Sepeda
+4jt → TV kecil
+5jt → Laptop
+10jt → Laptop bagus
+15jt → Motor bekas
+20jt → Motor
+25jt → Motor baru
+
+Tampilan:
+
+Setiap item tetap berupa gift card seperti item game.
+
+⸻
+
+3. REVISI TEMA DESAIN
+
+Tema sekarang terlalu biru liquid glass.
+
+Ubah menjadi gaming + crypto + coin theme.
+
+Gunakan palet warna:
+
+dark background
+deep green
+gold
+neon green
+dark emerald
+gold coin highlight
+
+Inspirasi visual:
+	•	game store
+	•	arcade
+	•	crypto wallet
+	•	coin reward UI
+
+Tambahkan elemen:
+	•	coin icon
+	•	gem
+	•	sparkle
+	•	glowing border
+
+Tetap gunakan glassmorphism, tetapi dengan green + gold tone.
+
+⸻
+
+4. PERBAIKI MEKANISME SLOT MACHINE
+
+Saat ini slot machine salah logika.
+
+Masalah:
+
+Hasil slot selalu mengikuti slot tengah.
+
+Padahal seharusnya:
+
+slot kiri
+slot tengah
+slot kanan
+
+semua memiliki peran.
+
+Perbaiki mekanisme dengan sistem slot machine sungguhan.
+
+Beberapa opsi mekanisme yang bisa dipakai:
+
+Opsi 1 (Direkomendasikan)
+
+3 slot berisi simbol:
+
+🍒
+🍋
+🍉
+💎
+🪙
+⭐
+
+Reward dihitung dari kombinasi.
+
+Contoh:
+
+🍒🍒🍒 = Rp50.000
+🍋🍋🍋 = Rp100.000
+💎💎💎 = Rp500.000
+
+Jika simbol berbeda:
+
+jumlahkan nilai masing-masing simbol.
+
+Contoh:
+
+🍒 = 5k
+🍋 = 20k
+🍉 = 50k
+
+🍒🍋🍉 = 75k
+
+⸻
+
+Opsi 2
+
+Gunakan angka langsung:
+
+5k
+20k
+50k
+100k
+500k
+
+Total = jumlah dari 3 slot.
+
+Contoh:
+
+20k + 50k + 5k = 75k.
+
+⸻
+
+Slot harus benar-benar:
+	•	random
+	•	tidak selalu mengambil nilai tengah
+
+Gunakan randomization yang benar.
+
+⸻
+
+5. TAMBAHKAN SOUND EFFECT GAME
+
+Tambahkan audio experience seperti game arcade.
+
+Gunakan Web Audio API atau library ringan.
+
+Sound yang dibutuhkan:
+
+Hover
+
+Saat kursor mendekati item:
+
+“woosh” kecil
+
+Click
+
+Saat klik tombol:
+
+“pop” atau “click”
+
+Spin Slot
+
+Saat spin:
+
+“tick tick tick tick tick”
+
+Wheel Spin
+
+Saat roda berputar:
+
+“whrrrr”
+
+Win Celebration
+
+Saat sedekah selesai:
+
+confetti sound
+crowd cheer
+arcade victory sound
+
+Background Music
+
+Tambahkan loop music arcade ringan.
+
+Style musik:
+	•	arcade
+	•	retro
+	•	game
+
+Volume kecil agar tidak mengganggu.
+
+Tambahkan tombol:
+
+mute / unmute.
+
+⸻
+
+6. EFEK TAMBAHAN YANG DIINGINKAN
+
+Tambahkan efek UI berikut:
+
+hover sparkle
+glow effect pada gift
+coin shine animation
+confetti saat selesai sedekah
+button bounce animation
+
+⸻
+
+7. UX YANG DIINGINKAN
+
+User harus merasa seperti:
+	•	bermain game
+	•	membuka loot box
+	•	memberikan gift di live stream
+
+Pengalaman harus terasa:
+
+fun
+playful
+rewarding
+interaktif
+
+⸻
+
+8. PERBAIKI BUG YANG ADA
+
+Pastikan:
+	•	slot machine benar-benar random
+	•	spin wheel tetap bekerja
+	•	QRIS dinamis bekerja sesuai nominal
+	•	audio tidak spam
+
+⸻
+
+9. STRUKTUR CODE
+
+Buat module baru:
+
+/audio
+/qris
+/games
+
+Agar kode tetap clean dan modular.
+
+⸻
+
+GOAL WEBSITE
+
+Website ini bertujuan membuat sedekah terasa menyenangkan seperti bermain game.
+
+User harus merasa:
+
+“Wah seru juga sedekahnya.”
+
+⸻
+
+Kalau kamu mau, aku juga bisa buatkan PROMPT FINAL yang jauh lebih kuat lagi (AI Product Builder level) yang biasanya bisa bikin Replit langsung generate:
+	•	UI level startup
+	•	animasi lebih hidup
+	•	sistem gamification lebih gila
+	•	fitur viral share TikTok
+
+Karena jujur idemu ini kalau digarap serius bisa jadi produk viral. 🚀

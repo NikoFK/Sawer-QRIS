@@ -1,10 +1,12 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { X, CheckCircle2, Gift, RefreshCw, HandHeart } from "lucide-react";
 import confetti from "canvas-confetti";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { formatRupiah } from "@/lib/utils";
+import { generateDynamicQRIS, STATIC_QRIS_STRING } from "@/utils/qris";
+import { playClick, playWin } from "@/utils/audio";
+import { QRCodeCanvas } from "qrcode.react";
 
-// --- CONFIRM MODAL ---
 interface ConfirmModalProps {
   isOpen: boolean;
   amount: number;
@@ -19,43 +21,63 @@ export function ConfirmModal({ isOpen, amount, itemName, icon = "💵", onConfir
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             onClick={onCancel}
-            className="absolute inset-0 bg-background/80 backdrop-blur-sm"
+            className="absolute inset-0 backdrop-blur-sm"
+            style={{ background: "rgba(5,15,8,0.8)" }}
           />
           <motion.div
-            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+            initial={{ scale: 0.85, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.9, opacity: 0, y: 20 }}
-            className="relative w-full max-w-md glass-panel-heavy rounded-3xl p-8 flex flex-col items-center text-center overflow-hidden"
+            exit={{ scale: 0.85, opacity: 0, y: 20 }}
+            transition={{ type: "spring", bounce: 0.4 }}
+            className="relative w-full max-w-md rounded-3xl p-8 flex flex-col items-center text-center overflow-hidden"
+            style={{
+              background: "rgba(5,20,10,0.92)",
+              border: "1px solid rgba(50,200,80,0.3)",
+              boxShadow: "0 20px 60px rgba(0,0,0,0.6), 0 0 40px rgba(50,200,80,0.1)"
+            }}
           >
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-accent to-secondary" />
-            
-            <span className="text-6xl mb-4 animate-float">{icon}</span>
-            <h3 className="text-2xl font-display font-bold text-foreground mb-2">Konfirmasi Sedekah</h3>
+            <div className="absolute top-0 left-0 w-full h-1 rounded-t-3xl"
+              style={{ background: "linear-gradient(90deg, hsl(142,70%,45%), hsl(45,95%,52%))" }} />
+
+            <motion.span
+              animate={{ y: [0, -10, 0], rotate: [0, 5, -5, 0] }}
+              transition={{ duration: 2, repeat: Infinity }}
+              className="text-6xl mb-4">{icon}
+            </motion.span>
+            <h3 className="text-2xl font-display font-bold mb-2" style={{ color: "hsl(45,90%,88%)" }}>
+              Konfirmasi Sedekah
+            </h3>
             <p className="text-muted-foreground mb-6">
-              Apakah kamu ingin bersedekah {itemName ? `untuk ${itemName} sebesar ` : 'sebesar '}
-              <span className="text-xl font-bold text-primary text-glow-primary block mt-2">
-                {formatRupiah(amount)}?
+              {itemName ? `Sedekah ${itemName} sebesar` : "Apakah kamu ingin bersedekah sebesar"}
+              <span className="text-2xl font-black block mt-2 gradient-text-gold">
+                {formatRupiah(amount)}
               </span>
             </p>
 
             <div className="w-full flex flex-col gap-3">
-              <button 
-                onClick={onConfirm}
-                className="w-full py-4 rounded-xl font-bold text-lg bg-primary text-primary-foreground box-glow-primary hover:bg-primary/90 transition-all active:scale-95 flex items-center justify-center gap-2"
+              <button
+                onClick={() => { playClick(); onConfirm(); }}
+                className="w-full py-4 rounded-xl font-bold text-lg transition-all active:scale-95 flex items-center justify-center gap-2"
+                style={{
+                  background: "linear-gradient(135deg, hsl(142,70%,35%) 0%, hsl(142,70%,50%) 100%)",
+                  color: "#0a2010",
+                  boxShadow: "0 0 20px hsla(142,70%,45%,0.4)"
+                }}
               >
-                <HandHeart className="w-5 h-5" /> YA, Sedekah!
+                <HandHeart className="w-5 h-5" /> ✅ YA, Sedekah!
               </button>
-              <button 
-                onClick={onCancel}
-                className="w-full py-3 rounded-xl font-medium text-foreground bg-white/5 border border-white/10 hover:bg-white/10 transition-all active:scale-95 flex items-center justify-center gap-2"
+              <button
+                onClick={() => { playClick(); onCancel(); }}
+                className="w-full py-3 rounded-xl font-medium transition-all active:scale-95 flex items-center justify-center gap-2"
+                style={{ background: "rgba(50,200,80,0.06)", border: "1px solid rgba(50,200,80,0.15)", color: "hsl(142,20%,65%)" }}
               >
                 <RefreshCw className="w-4 h-4" /> Cari Yang Lain
               </button>
             </div>
-            
+
             <button onClick={onCancel} className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-white transition-colors">
               <X className="w-5 h-5" />
             </button>
@@ -66,7 +88,6 @@ export function ConfirmModal({ isOpen, amount, itemName, icon = "💵", onConfir
   );
 }
 
-// --- PAYMENT MODAL ---
 interface PaymentModalProps {
   isOpen: boolean;
   amount: number;
@@ -75,62 +96,108 @@ interface PaymentModalProps {
 }
 
 export function PaymentModal({ isOpen, amount, onSuccess, onCancel }: PaymentModalProps) {
+  const [dynamicQrisStr, setDynamicQrisStr] = useState<string>("");
+  const [qrError, setQrError] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen || amount <= 0) return;
+    setDynamicQrisStr("");
+    setQrError(false);
+    try {
+      const str = generateDynamicQRIS(STATIC_QRIS_STRING, amount);
+      setDynamicQrisStr(str);
+    } catch {
+      setQrError(true);
+    }
+  }, [isOpen, amount]);
+
   return (
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-background/90 backdrop-blur-md"
+            className="absolute inset-0 backdrop-blur-md"
+            style={{ background: "rgba(3,12,6,0.9)" }}
           />
           <motion.div
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
-            className="relative w-full max-w-sm glass-panel-heavy border-secondary/30 rounded-3xl p-6 flex flex-col items-center overflow-hidden"
+            className="relative w-full max-w-sm rounded-3xl p-6 flex flex-col items-center overflow-hidden"
+            style={{
+              background: "rgba(5,20,10,0.95)",
+              border: "1px solid rgba(50,200,80,0.3)",
+              boxShadow: "0 20px 60px rgba(0,0,0,0.7), 0 0 50px rgba(50,200,80,0.08)"
+            }}
           >
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-secondary to-primary" />
-            
-            <h3 className="text-xl font-display font-bold text-foreground mb-1 text-center">Scan QRIS untuk Sedekah</h3>
-            <p className="text-sm text-muted-foreground mb-6 text-center">Merchant: FKS Projects, Rungkut</p>
+            <div className="absolute top-0 left-0 w-full h-1 rounded-t-3xl"
+              style={{ background: "linear-gradient(90deg, hsl(45,95%,52%), hsl(142,70%,45%))" }} />
 
-            <div className="bg-white p-4 rounded-2xl w-full aspect-square flex items-center justify-center mb-6 shadow-xl relative overflow-hidden group">
-              <div className="absolute inset-0 border-4 border-dashed border-secondary/20 rounded-2xl z-10 pointer-events-none" />
-              <img 
-                src={`${import.meta.env.BASE_URL}qris.png`} 
-                alt="QRIS Code" 
-                className="w-full h-full object-contain mix-blend-multiply"
-                onError={(e) => {
-                  // Fallback if image not found
-                  (e.target as HTMLImageElement).style.display = 'none';
-                  (e.target as HTMLImageElement).parentElement!.innerHTML = '<div class="text-black text-center"><p class="font-bold mb-2">QRIS PLACEHOLDER</p><p class="text-xs">Image not found at /qris.png</p></div>';
-                }}
-              />
+            <h3 className="text-xl font-display font-bold mb-1 text-center" style={{ color: "hsl(45,90%,88%)" }}>
+              🔐 Scan QRIS untuk Sedekah
+            </h3>
+            <p className="text-xs text-muted-foreground mb-4 text-center">
+              FKS Projects, Rungkut · NMID: ID1025372426292
+            </p>
+
+            <div className="bg-white p-3 rounded-2xl w-full flex items-center justify-center mb-5 relative overflow-hidden"
+              style={{ boxShadow: "0 0 30px rgba(50,200,80,0.2)", aspectRatio: "1" }}>
+              {dynamicQrisStr ? (
+                <QRCodeCanvas
+                  value={dynamicQrisStr}
+                  size={260}
+                  level="M"
+                  bgColor="#ffffff"
+                  fgColor="#000000"
+                  style={{ width: "100%", height: "auto" }}
+                />
+              ) : qrError ? (
+                <div className="text-black text-center p-4">
+                  <p className="font-bold text-sm mb-1">⚠️ Gagal generate QRIS</p>
+                  <img src={`${import.meta.env.BASE_URL}qris.png`} alt="QRIS Static" className="w-full h-auto mt-2 mix-blend-multiply" />
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-2 text-gray-400">
+                  <div className="w-8 h-8 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
+                  <p className="text-xs">Memuat QRIS...</p>
+                </div>
+              )}
             </div>
 
-            <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 w-full text-center mb-6">
-              <p className="text-sm text-primary mb-1">Masukkan nominal saat transfer:</p>
-              <p className="text-2xl font-bold text-primary text-glow-primary">{formatRupiah(amount)}</p>
+            {dynamicQrisStr && (
+              <div className="w-full rounded-xl px-4 py-2 mb-4 text-center text-xs text-green-400"
+                style={{ background: "rgba(50,200,80,0.08)", border: "1px solid rgba(50,200,80,0.2)" }}>
+                ✅ QRIS Dinamis — Nominal sudah termasuk otomatis
+              </div>
+            )}
+
+            <div className="rounded-xl px-4 py-3 w-full text-center mb-5"
+              style={{ background: "rgba(200,160,10,0.12)", border: "1px solid rgba(200,160,10,0.3)" }}>
+              <p className="text-xs mb-1" style={{ color: "hsl(45,70%,60%)" }}>Nominal Sedekah</p>
+              <p className="text-2xl font-black gradient-text-gold">{formatRupiah(amount)}</p>
             </div>
 
             <div className="w-full flex flex-col gap-3">
-              <button 
-                onClick={onSuccess}
-                className="w-full py-4 rounded-xl font-bold text-lg bg-secondary text-secondary-foreground shadow-[0_0_20px_hsla(var(--secondary)/0.4)] hover:bg-secondary/90 transition-all active:scale-95 flex items-center justify-center gap-2"
+              <button
+                onClick={() => { playClick(); onSuccess(); }}
+                className="w-full py-4 rounded-xl font-bold text-lg transition-all active:scale-95 flex items-center justify-center gap-2"
+                style={{
+                  background: "linear-gradient(135deg, hsl(142,70%,35%) 0%, hsl(142,70%,50%) 100%)",
+                  color: "#0a2010",
+                  boxShadow: "0 0 20px hsla(142,70%,45%,0.4)"
+                }}
               >
-                <CheckCircle2 className="w-5 h-5" /> Sudah Transfer
+                <CheckCircle2 className="w-5 h-5" /> ✅ Sudah Transfer
               </button>
-              <button 
-                onClick={onCancel}
-                className="w-full py-3 rounded-xl font-medium text-muted-foreground hover:text-white hover:bg-white/5 transition-all active:scale-95"
+              <button
+                onClick={() => { playClick(); onCancel(); }}
+                className="w-full py-3 rounded-xl font-medium transition-all active:scale-95"
+                style={{ color: "hsl(142,20%,55%)" }}
               >
                 Batal
               </button>
             </div>
-            
-            <p className="mt-6 text-xs text-center text-muted-foreground/60 max-w-[250px]">
-              *QRIS ini adalah placeholder. Hubungi admin untuk QRIS dinamis.
-            </p>
           </motion.div>
         </div>
       )}
@@ -138,7 +205,6 @@ export function PaymentModal({ isOpen, amount, onSuccess, onCancel }: PaymentMod
   );
 }
 
-// --- THANK YOU MODAL ---
 interface ThankYouModalProps {
   isOpen: boolean;
   amount: number;
@@ -146,37 +212,44 @@ interface ThankYouModalProps {
 }
 
 export function ThankYouModal({ isOpen, amount, onClose }: ThankYouModalProps) {
-  
   useEffect(() => {
     if (isOpen) {
-      // Fire confetti from both sides
-      const duration = 3000;
+      playWin();
+
+      const colors = ["#22c55e", "#eab308", "#16a34a", "#ca8a04", "#4ade80", "#fbbf24"];
+      const duration = 4000;
       const end = Date.now() + duration;
 
       const frame = () => {
         confetti({
-          particleCount: 5,
+          particleCount: 6,
           angle: 60,
-          spread: 55,
+          spread: 60,
           origin: { x: 0 },
-          colors: ['#a855f7', '#3b82f6', '#ec4899']
+          colors,
+          gravity: 0.8,
         });
         confetti({
-          particleCount: 5,
+          particleCount: 6,
           angle: 120,
-          spread: 55,
+          spread: 60,
           origin: { x: 1 },
-          colors: ['#a855f7', '#3b82f6', '#ec4899']
+          colors,
+          gravity: 0.8,
         });
-
-        if (Date.now() < end) {
-          requestAnimationFrame(frame);
-        }
+        if (Date.now() < end) requestAnimationFrame(frame);
       };
       frame();
 
-      // Auto close after 8s
-      const timer = setTimeout(onClose, 8000);
+      confetti({
+        particleCount: 80,
+        spread: 100,
+        origin: { y: 0.5 },
+        colors,
+        scalar: 1.2,
+      });
+
+      const timer = setTimeout(onClose, 9000);
       return () => clearTimeout(timer);
     }
   }, [isOpen, onClose]);
@@ -185,22 +258,24 @@ export function ThankYouModal({ isOpen, amount, onClose }: ThankYouModalProps) {
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-hidden">
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-background/95 backdrop-blur-xl"
+            className="absolute inset-0 backdrop-blur-xl"
+            style={{ background: "rgba(3,12,6,0.97)" }}
           />
-          
-          {/* Animated light rays behind */}
-          <div className="absolute inset-0 overflow-hidden pointer-events-none flex items-center justify-center opacity-30">
-            <motion.div 
-              animate={{ rotate: 360 }} 
-              transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-              className="w-[200vw] h-[20vw] bg-gradient-to-r from-transparent via-primary to-transparent blur-3xl absolute" 
+
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
+              className="absolute w-[200vw] h-[10vw] blur-3xl opacity-15 -top-[5vw] left-[-50vw]"
+              style={{ background: "linear-gradient(90deg, transparent, hsl(142,70%,45%), transparent)" }}
             />
-            <motion.div 
-              animate={{ rotate: -360 }} 
-              transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-              className="w-[20vw] h-[200vw] bg-gradient-to-b from-transparent via-accent to-transparent blur-3xl absolute" 
+            <motion.div
+              animate={{ rotate: -360 }}
+              transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
+              className="absolute w-[10vw] h-[200vh] blur-3xl opacity-15 left-[45vw] -top-[50vh]"
+              style={{ background: "linear-gradient(180deg, transparent, hsl(45,95%,52%), transparent)" }}
             />
           </div>
 
@@ -209,39 +284,50 @@ export function ThankYouModal({ isOpen, amount, onClose }: ThankYouModalProps) {
             animate={{ scale: 1, opacity: 1, rotate: 0 }}
             exit={{ scale: 0.8, opacity: 0, y: 50 }}
             transition={{ type: "spring", bounce: 0.5 }}
-            className="relative z-10 flex flex-col items-center text-center max-w-lg"
+            className="relative z-10 flex flex-col items-center text-center max-w-lg px-4"
           >
-            <div className="text-5xl mb-6 flex gap-2">
-              <motion.span animate={{ y: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 1, delay: 0 }}>🎉</motion.span>
-              <motion.span animate={{ y: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 1, delay: 0.2 }}>✨</motion.span>
-              <motion.span animate={{ y: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 1, delay: 0.4 }}>🌟</motion.span>
-              <motion.span animate={{ y: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 1, delay: 0.6 }}>💫</motion.span>
-              <motion.span animate={{ y: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 1, delay: 0.8 }}>🎊</motion.span>
+            <div className="flex gap-3 mb-8 text-5xl">
+              {["🎉", "🪙", "💎", "🪙", "🎊"].map((e, i) => (
+                <motion.span
+                  key={i}
+                  animate={{ y: [0, -15, 0], rotate: [0, 10, -10, 0] }}
+                  transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.18 }}
+                >{e}</motion.span>
+              ))}
             </div>
 
-            <h2 className="text-6xl md:text-7xl font-black font-display gradient-text-primary mb-4">
+            <h2 className="text-6xl md:text-7xl font-black font-display mb-4 gradient-text-gold">
               Terima Kasih!
             </h2>
-            
-            <p className="text-xl md:text-2xl text-foreground mb-8">
-              Sedekah ini sangat berarti bagi orang lain 💖
+            <p className="text-xl md:text-2xl text-muted-foreground mb-10">
+              Sedekah ini sangat berarti bagi orang lain 💚
             </p>
 
-            <div className="glass-panel rounded-2xl px-8 py-6 mb-10 border-accent/30 box-glow-accent">
-              <p className="text-sm text-muted-foreground mb-2 uppercase tracking-widest">Total Sedekah Kamu</p>
-              <p className="text-4xl md:text-5xl font-bold text-accent text-glow-accent">
+            <div className="glass-panel rounded-2xl px-10 py-6 mb-10 coin-shine"
+              style={{ border: "1px solid rgba(200,160,10,0.4)", boxShadow: "0 0 40px rgba(200,160,10,0.2)" }}>
+              <p className="text-xs text-muted-foreground mb-2 uppercase tracking-widest">Total Sedekah Kamu</p>
+              <p className="text-4xl md:text-5xl font-black gradient-text-gold">
                 {formatRupiah(amount)}
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4 w-full justify-center">
-              <button 
-                onClick={onClose}
-                className="px-8 py-4 rounded-xl font-bold text-lg bg-gradient-to-r from-primary to-accent text-white shadow-[0_0_20px_hsla(var(--primary)/0.5)] hover:scale-105 transition-all active:scale-95 flex items-center justify-center gap-2"
+              <button
+                onClick={() => { playClick(); onClose(); }}
+                className="px-10 py-4 rounded-xl font-bold text-lg transition-all active:scale-95 flex items-center justify-center gap-2"
+                style={{
+                  background: "linear-gradient(135deg, hsl(142,70%,35%) 0%, hsl(45,95%,45%) 100%)",
+                  color: "#0a2010",
+                  boxShadow: "0 0 25px rgba(50,200,80,0.4)"
+                }}
               >
-                <Gift className="w-5 h-5" /> Sedekah Lagi
+                <Gift className="w-5 h-5" /> 🎁 Sedekah Lagi
               </button>
             </div>
+
+            <p className="mt-6 text-xs text-muted-foreground opacity-60">
+              Semoga sedekahmu membawa keberkahan ✨
+            </p>
           </motion.div>
         </div>
       )}

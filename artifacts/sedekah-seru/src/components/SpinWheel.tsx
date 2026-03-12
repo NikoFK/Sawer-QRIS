@@ -1,20 +1,38 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { startWheelSpin, stopWheelSpin, playClick, playWin } from "@/utils/audio";
 
 const SEGMENTS = [
-  { value: 5000, label: "5K", color: "#6b21a8" }, // purple
-  { value: 20000, label: "20K", color: "#2563eb" }, // blue
-  { value: 50000, label: "50K", color: "#db2777" }, // pink
-  { value: 100000, label: "100K", color: "#059669" }, // green
-  { value: 500000, label: "500K", color: "#ea580c" }, // orange
-  { value: 1000000, label: "1JT", color: "#eab308" }, // yellow
-  { value: 2000000, label: "2JT", color: "#6b21a8" },
-  { value: 3000000, label: "3JT", color: "#2563eb" },
-  { value: 5000000, label: "5JT", color: "#db2777" },
-  { value: 10000000, label: "10JT", color: "#059669" },
-  { value: 15000000, label: "15JT", color: "#ea580c" },
-  { value: 20000000, label: "20JT", color: "#eab308" },
+  { value: 5000, label: "5K", bg: "#0d4020", text: "#4ade80" },
+  { value: 20000, label: "20K", bg: "#1a3a0a", text: "#86efac" },
+  { value: 50000, label: "50K", bg: "#1e3a04", text: "#bbf7d0" },
+  { value: 100000, label: "100K", bg: "#2a3a00", text: "#fbbf24" },
+  { value: 500000, label: "500K", bg: "#3a2800", text: "#fde68a" },
+  { value: 1000000, label: "1JT", bg: "#3a1e00", text: "#fcd34d" },
+  { value: 2000000, label: "2JT", bg: "#0d4020", text: "#4ade80" },
+  { value: 3000000, label: "3JT", bg: "#1a3a0a", text: "#86efac" },
+  { value: 5000000, label: "5JT", bg: "#1e3a04", text: "#bbf7d0" },
+  { value: 10000000, label: "10JT", bg: "#2a3a00", text: "#fbbf24" },
+  { value: 15000000, label: "15JT", bg: "#3a2800", text: "#fde68a" },
+  { value: 20000000, label: "20JT", bg: "#3a1e00", text: "#fcd34d" },
 ];
+
+const NUM = SEGMENTS.length;
+const SEG_ANGLE = 360 / NUM;
+const R = 100;
+const CX = 100;
+const CY = 100;
+
+function slicePath(i: number) {
+  const startDeg = i * SEG_ANGLE - 90;
+  const endDeg = startDeg + SEG_ANGLE;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const x1 = CX + R * Math.cos(toRad(startDeg));
+  const y1 = CY + R * Math.sin(toRad(startDeg));
+  const x2 = CX + R * Math.cos(toRad(endDeg));
+  const y2 = CY + R * Math.sin(toRad(endDeg));
+  return `M ${CX} ${CY} L ${x1.toFixed(3)} ${y1.toFixed(3)} A ${R} ${R} 0 0 1 ${x2.toFixed(3)} ${y2.toFixed(3)} Z`;
+}
 
 interface SpinWheelProps {
   onWin: (amount: number) => void;
@@ -26,118 +44,102 @@ export function SpinWheel({ onWin }: SpinWheelProps) {
 
   const spin = () => {
     if (isSpinning) return;
+    playClick();
     setIsSpinning(true);
+    startWheelSpin();
 
-    // Calculate random target
-    const extraSpins = 5; // 5 full rotations minimum
-    const randomSegmentIndex = Math.floor(Math.random() * SEGMENTS.length);
-    
-    // Each segment is 360 / 12 = 30 degrees.
-    // To land on a segment, we need the pointer (top center, 0 deg) to point at it.
-    // Segment 0 is from -15 to +15. Segment 1 is 15 to 45.
-    // We rotate the wheel negatively relative to the pointer to land on positive index.
-    const segmentAngle = 360 / SEGMENTS.length;
-    const targetRotation = -(randomSegmentIndex * segmentAngle) - (segmentAngle / 2); // Center of segment
-    
-    const newRotation = rotation + (360 * extraSpins) + (targetRotation - (rotation % 360));
-    // Add small random offset within the segment so it doesn't land perfectly center every time
-    const finalRotation = newRotation + (Math.random() * 20 - 10);
+    const randomIndex = Math.floor(Math.random() * NUM);
+
+    const extraSpins = 5 + Math.floor(Math.random() * 3);
+    const targetSegmentCenter = randomIndex * SEG_ANGLE + SEG_ANGLE / 2;
+    const targetAngle = extraSpins * 360 + (360 - targetSegmentCenter);
+    const finalRotation = rotation + targetAngle + (Math.random() * SEG_ANGLE * 0.5 - SEG_ANGLE * 0.25);
 
     setRotation(finalRotation);
 
     setTimeout(() => {
+      stopWheelSpin();
       setIsSpinning(false);
-      onWin(SEGMENTS[randomSegmentIndex].value);
-    }, 5000); // 5s transition duration
-  };
-
-  const createPie = (cx: number, cy: number, r: number, slices: number) => {
-    const fromAngle = 0;
-    const toAngle = 360 / slices;
-    
-    const dFrom = (fromAngle - 90) * (Math.PI / 180);
-    const dTo = (toAngle - 90) * (Math.PI / 180);
-    
-    const x1 = cx + r * Math.cos(dFrom);
-    const y1 = cy + r * Math.sin(dFrom);
-    const x2 = cx + r * Math.cos(dTo);
-    const y2 = cy + r * Math.sin(dTo);
-    
-    return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2} Z`;
+      playWin();
+      setTimeout(() => onWin(SEGMENTS[randomIndex].value), 400);
+    }, 5200);
   };
 
   return (
-    <div className="flex flex-col items-center w-full max-w-lg mx-auto py-10">
-      
-      <div className="relative w-full aspect-square mb-12">
-        {/* Pointer */}
-        <div className="absolute top-[-20px] left-1/2 -translate-x-1/2 z-20 w-10 h-14">
-          <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-[0_4px_10px_rgba(255,255,255,0.5)]">
-            <path d="M 50 100 L 20 20 L 80 20 Z" fill="white" />
+    <div className="flex flex-col items-center w-full max-w-lg mx-auto py-6">
+
+      <div className="relative w-full max-w-[380px] mx-auto mb-10" style={{ aspectRatio: "1" }}>
+
+        <div className="absolute top-[-18px] left-1/2 -translate-x-1/2 z-30 w-8 h-12 drop-shadow-[0_4px_8px_rgba(200,160,10,0.6)]">
+          <svg viewBox="0 0 40 60" className="w-full h-full">
+            <polygon points="20,55 4,8 36,8" fill="#eab308" stroke="#92400e" strokeWidth="2" />
+            <polygon points="20,45 10,12 30,12" fill="#fde68a" opacity="0.5" />
           </svg>
         </div>
 
-        {/* The Wheel */}
+        <div className="absolute inset-0 rounded-full blur-2xl opacity-30 pointer-events-none z-0"
+          style={{ background: "radial-gradient(circle, hsl(142,70%,45%) 0%, hsl(45,95%,52%) 60%, transparent 100%)" }} />
+
         <motion.div
-          className="w-full h-full rounded-full border-8 border-white/20 shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden relative box-glow-primary bg-background"
+          className="w-full h-full rounded-full relative overflow-hidden"
           animate={{ rotate: rotation }}
-          transition={{ duration: 5, ease: [0.1, 0.1, 0.1, 1] }} // smooth deceleration
+          transition={{ duration: 5.2, ease: [0.05, 0.05, 0.1, 1] }}
+          style={{
+            border: "6px solid rgba(200,160,10,0.5)",
+            boxShadow: "0 0 40px rgba(50,200,80,0.25), 0 0 0 2px rgba(200,160,10,0.2)"
+          }}
         >
           <svg viewBox="0 0 200 200" className="w-full h-full">
-            {SEGMENTS.map((seg, i) => {
-              const rot = i * (360 / SEGMENTS.length);
-              return (
-                <g key={i} transform={`rotate(${rot}, 100, 100)`}>
-                  <path
-                    d={createPie(100, 100, 100, SEGMENTS.length)}
-                    fill={seg.color}
-                    stroke="rgba(0,0,0,0.2)"
-                    strokeWidth="1"
-                  />
-                  {/* Text Path logic is complex in pure SVG without external libs, so we use g translation */}
-                  <text
-                    x="100"
-                    y="35"
-                    fill="white"
-                    fontSize="12"
-                    fontWeight="bold"
-                    textAnchor="middle"
-                    transform={`rotate(${(360/SEGMENTS.length)/2}, 100, 100)`}
-                    className="font-display drop-shadow-md"
-                  >
-                    {seg.label}
-                  </text>
-                </g>
-              );
-            })}
-            
-            {/* Center Hub */}
-            <circle cx="100" cy="100" r="15" fill="#1e1e2f" stroke="white" strokeWidth="3" />
-            <circle cx="100" cy="100" r="5" fill="#6b21a8" />
+            {SEGMENTS.map((seg, i) => (
+              <g key={i}>
+                <path d={slicePath(i)} fill={seg.bg} stroke="rgba(50,200,80,0.15)" strokeWidth="0.5" />
+                <text
+                  x={CX + (R * 0.6) * Math.cos(((i * SEG_ANGLE + SEG_ANGLE / 2 - 90) * Math.PI) / 180)}
+                  y={CY + (R * 0.6) * Math.sin(((i * SEG_ANGLE + SEG_ANGLE / 2 - 90) * Math.PI) / 180)}
+                  fill={seg.text}
+                  fontSize="9"
+                  fontWeight="bold"
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                >
+                  {seg.label}
+                </text>
+              </g>
+            ))}
+            <circle cx={CX} cy={CY} r="14" fill="#0a2010" stroke="rgba(200,160,10,0.6)" strokeWidth="2.5" />
+            <circle cx={CX} cy={CY} r="6" fill="#eab308" />
           </svg>
         </motion.div>
-        
-        {/* Glow behind wheel */}
-        <div className="absolute inset-0 rounded-full bg-primary/20 blur-3xl -z-10" />
+
+        <div className="absolute inset-0 rounded-full pointer-events-none z-20"
+          style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.4), inset 0 0 0 4px rgba(200,160,10,0.15)" }} />
       </div>
 
       <button
         onClick={spin}
         disabled={isSpinning}
-        className={`
-          relative px-16 py-5 rounded-full font-display font-black text-2xl uppercase tracking-wider
-          transition-all duration-200 group
-          ${isSpinning 
-            ? 'bg-gray-600 text-gray-400 cursor-not-allowed scale-95' 
-            : 'bg-accent text-white hover:scale-105 active:scale-95 shadow-[0_0_30px_hsla(var(--accent)/0.6)]'}
-        `}
+        className="relative px-14 py-5 rounded-full font-display font-black text-2xl uppercase tracking-wider transition-all duration-200 overflow-hidden group"
+        style={isSpinning ? {
+          background: "#0d2010",
+          color: "#2a5030",
+          cursor: "not-allowed"
+        } : {
+          background: "linear-gradient(135deg, hsl(45,95%,38%) 0%, hsl(45,95%,55%) 100%)",
+          color: "#1a1000",
+          boxShadow: "0 0 40px hsla(45,95%,52%,0.45), 0 4px 20px rgba(0,0,0,0.3)"
+        }}
       >
         {!isSpinning && (
-          <div className="absolute inset-0 rounded-full border-2 border-white/50 scale-100 group-hover:scale-110 opacity-100 group-hover:opacity-0 transition-all duration-500" />
+          <div className="absolute inset-0 bg-white/20 -translate-y-full group-hover:translate-y-full transition-transform duration-700 pointer-events-none" />
         )}
-        {isSpinning ? 'Berputar...' : 'PUTAR RODA'}
+        {isSpinning ? "⏳ Berputar..." : "🎡 PUTAR RODA"}
       </button>
 
+      <div className="mt-6 glass-panel rounded-2xl px-6 py-3">
+        <p className="text-xs text-center text-muted-foreground">
+          Putar roda untuk menentukan nominal sedekahmu secara random!
+        </p>
+      </div>
     </div>
   );
 }

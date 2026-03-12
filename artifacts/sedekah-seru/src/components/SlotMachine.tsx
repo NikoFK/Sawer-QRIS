@@ -1,9 +1,34 @@
-import { useState, useRef, useEffect } from "react";
-import { motion, useAnimationControls } from "framer-motion";
+import { useState, useRef } from "react";
+import { motion } from "framer-motion";
 import { formatRupiah } from "@/lib/utils";
+import { startSlotTick, stopSlotTick, playWin, playClick } from "@/utils/audio";
 
-const VALUES = [5000, 20000, 50000, 100000, 500000, 1000000, 2000000, 3000000, 5000000, 10000000];
-const ITEM_HEIGHT = 80;
+const SYMBOLS = [
+  { emoji: "🍒", value: 5000, label: "Cherry" },
+  { emoji: "🍋", value: 20000, label: "Lemon" },
+  { emoji: "🍉", value: 50000, label: "Semangka" },
+  { emoji: "💎", value: 100000, label: "Diamond" },
+  { emoji: "🪙", value: 500000, label: "Koin" },
+  { emoji: "⭐", value: 1000000, label: "Bintang" },
+];
+
+function calcReward(idx0: number, idx1: number, idx2: number): number {
+  const s0 = SYMBOLS[idx0];
+  const s1 = SYMBOLS[idx1];
+  const s2 = SYMBOLS[idx2];
+  if (idx0 === idx1 && idx1 === idx2) {
+    return s0.value * 5;
+  }
+  if (idx0 === idx1 || idx1 === idx2 || idx0 === idx2) {
+    const pair =
+      idx0 === idx1 ? s0 : idx1 === idx2 ? s1 : s0;
+    return pair.value * 2 + (idx0 === idx2 ? s1.value : 0);
+  }
+  return s0.value + s1.value + s2.value;
+}
+
+const REEL_ITEMS = [...SYMBOLS, ...SYMBOLS, ...SYMBOLS, ...SYMBOLS];
+const ITEM_H = 80;
 
 interface SlotMachineProps {
   onWin: (amount: number) => void;
@@ -11,154 +36,166 @@ interface SlotMachineProps {
 
 export function SlotMachine({ onWin }: SlotMachineProps) {
   const [isSpinning, setIsSpinning] = useState(false);
-  const [results, setResults] = useState([0, 0, 0]);
-  
-  const controls1 = useAnimationControls();
-  const controls2 = useAnimationControls();
-  const controls3 = useAnimationControls();
+  const [reelPositions, setReelPositions] = useState([0, 0, 0]);
+  const [reelTargets, setReelTargets] = useState<number[]>([0, 0, 0]);
+  const [stopped, setStopped] = useState([true, true, true]);
+  const resultRef = useRef<number[]>([0, 0, 0]);
 
-  const spin = async () => {
+  const spin = () => {
     if (isSpinning) return;
+    playClick();
     setIsSpinning(true);
+    setStopped([false, false, false]);
+    startSlotTick();
 
-    // Pick random winning index (we will force all 3 to be the same to guarantee a "win" for the gamification, 
-    // or we can make them random and pick the middle one. Let's make it random but visually aligned to the middle)
     const targetIndexes = [
-      Math.floor(Math.random() * VALUES.length),
-      Math.floor(Math.random() * VALUES.length),
-      Math.floor(Math.random() * VALUES.length)
+      Math.floor(Math.random() * SYMBOLS.length),
+      Math.floor(Math.random() * SYMBOLS.length),
+      Math.floor(Math.random() * SYMBOLS.length),
     ];
-    
-    // For fun, 30% chance they all match
-    if (Math.random() > 0.7) {
-      targetIndexes[1] = targetIndexes[0];
-      targetIndexes[2] = targetIndexes[0];
-    }
+    resultRef.current = targetIndexes;
 
-    const spins = 5; // number of full rotations
+    const baseSpins = 4;
+    const targets = targetIndexes.map(
+      (idx) => -(baseSpins * SYMBOLS.length * ITEM_H + idx * ITEM_H)
+    );
 
-    const animateReel = async (controls: any, targetIndex: number, delay: number, duration: number) => {
-      // Calculate total distance to move
-      // We assume we render the list multiple times to loop it
-      const targetY = -(spins * VALUES.length * ITEM_HEIGHT + targetIndex * ITEM_HEIGHT);
-      
-      // Reset position to 0 instantly before spin
-      await controls.set({ y: 0 });
-      
-      return controls.start({
-        y: targetY,
-        transition: {
-          duration: duration,
-          delay: delay,
-          ease: [0.1, 0.1, 0.1, 1], // easeOut to slow down
+    setReelTargets(targets);
+
+    const stopReel = (reelIdx: number, delay: number) => {
+      setTimeout(() => {
+        setStopped((prev) => {
+          const next = [...prev];
+          next[reelIdx] = true;
+          return next;
+        });
+        if (reelIdx === 2) {
+          stopSlotTick();
+          setTimeout(() => {
+            setIsSpinning(false);
+            const [i0, i1, i2] = resultRef.current;
+            const reward = calcReward(i0, i1, i2);
+            playWin();
+            setTimeout(() => onWin(reward), 400);
+          }, 400);
         }
-      });
+      }, delay);
     };
 
-    // Animate concurrently
-    await Promise.all([
-      animateReel(controls1, targetIndexes[0], 0, 3),
-      animateReel(controls2, targetIndexes[1], 0.5, 3.5),
-      animateReel(controls3, targetIndexes[2], 1, 4)
-    ]);
-
-    setResults(targetIndexes);
-    setIsSpinning(false);
-    
-    // Win is based on the middle reel
-    setTimeout(() => onWin(VALUES[targetIndexes[1]]), 500);
+    stopReel(0, 1500);
+    stopReel(1, 2500);
+    stopReel(2, 3500);
   };
 
-  // Helper to render the infinite list of items
-  const renderReelItems = () => {
-    const items = [];
-    // Render enough items to cover the spin distance plus some padding
-    for (let i = 0; i < 10; i++) {
-      VALUES.forEach((val, idx) => {
-        items.push(
-          <div key={`${i}-${idx}`} className="h-[80px] flex items-center justify-center text-2xl font-bold font-display text-white drop-shadow-md">
-            {val >= 1000000 ? `${val/1000000}JT` : `${val/1000}K`}
-          </div>
-        );
-      });
-    }
-    return items;
-  };
+  const isJackpot =
+    stopped[0] && stopped[1] && stopped[2] &&
+    resultRef.current[0] === resultRef.current[1] &&
+    resultRef.current[1] === resultRef.current[2] &&
+    !isSpinning;
 
   return (
     <div className="flex flex-col items-center w-full max-w-3xl mx-auto">
-      
-      {/* The Machine Frame */}
-      <div className="relative p-6 md:p-10 rounded-[40px] bg-gradient-to-b from-gray-800 to-gray-950 border-4 border-gray-700 shadow-2xl w-full mb-10 overflow-hidden">
-        
-        {/* Neon Border Glow */}
-        <div className="absolute inset-0 rounded-[36px] border-2 border-primary box-glow-primary pointer-events-none" />
-        
-        {/* Machine Header */}
-        <div className="bg-gray-900 rounded-xl py-3 mb-8 border border-gray-700 flex justify-center">
-          <h3 className="text-2xl font-display font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-b from-yellow-300 to-yellow-600 drop-shadow-[0_0_10px_rgba(253,224,71,0.5)]">
-            JACKPOT SEDEKAH
-          </h3>
+      <div className="relative w-full rounded-[32px] p-6 md:p-8 mb-10 overflow-hidden"
+        style={{
+          background: "linear-gradient(160deg, #0a2010 0%, #061408 100%)",
+          border: "3px solid rgba(50,200,80,0.3)",
+          boxShadow: "0 0 60px rgba(20,150,60,0.2), inset 0 0 30px rgba(0,0,0,0.5)"
+        }}>
+        <div className="absolute inset-0 rounded-[30px] pointer-events-none"
+          style={{ boxShadow: "inset 0 0 0 1px rgba(50,200,80,0.1)" }} />
+
+        <div className="flex justify-center mb-6">
+          <div className="px-8 py-2 rounded-xl"
+            style={{ background: "rgba(5,15,8,0.8)", border: "1px solid rgba(50,200,80,0.25)" }}>
+            <h3 className="text-xl font-display font-black tracking-widest gradient-text-gold">
+              🎰 JACKPOT SEDEKAH
+            </h3>
+          </div>
         </div>
 
-        {/* Reels Container */}
-        <div className="relative bg-black rounded-2xl p-4 flex gap-2 md:gap-4 justify-between border-y-4 border-gray-600 shadow-[inset_0_20px_50px_rgba(0,0,0,0.8)] h-[240px] overflow-hidden">
-          
-          {/* Highlight middle row */}
-          <div className="absolute top-1/2 left-0 w-full h-[80px] -translate-y-1/2 bg-gradient-to-r from-primary/10 via-primary/30 to-primary/10 border-y border-primary/50 z-10 pointer-events-none box-glow-primary" />
-          
-          {/* Reel 1 */}
-          <div className="flex-1 bg-gradient-to-b from-gray-900 via-gray-800 to-gray-900 rounded-lg overflow-hidden relative">
-            <div className="absolute inset-0 shadow-[inset_0_0_20px_rgba(0,0,0,1)] z-10 pointer-events-none" />
-            <motion.div animate={controls1} className="w-full absolute top-[80px]">
-              {renderReelItems()}
-            </motion.div>
-          </div>
+        <div className="relative flex gap-3 md:gap-4 justify-center h-[240px] rounded-2xl p-3"
+          style={{ background: "rgba(0,0,0,0.6)", border: "2px solid rgba(50,200,80,0.2)" }}>
+          <div className="absolute top-1/2 left-0 w-full h-[80px] -translate-y-1/2 pointer-events-none z-10"
+            style={{
+              background: "linear-gradient(90deg, transparent, rgba(50,200,80,0.08), transparent)",
+              borderTop: "1px solid rgba(50,200,80,0.4)",
+              borderBottom: "1px solid rgba(50,200,80,0.4)"
+            }} />
 
-          {/* Reel 2 (Middle - The Winner) */}
-          <div className="flex-1 bg-gradient-to-b from-gray-900 via-gray-800 to-gray-900 rounded-lg overflow-hidden relative border border-primary/30">
-            <div className="absolute inset-0 shadow-[inset_0_0_20px_rgba(0,0,0,1)] z-10 pointer-events-none" />
-            <motion.div animate={controls2} className="w-full absolute top-[80px]">
-              {renderReelItems()}
-            </motion.div>
-          </div>
-
-          {/* Reel 3 */}
-          <div className="flex-1 bg-gradient-to-b from-gray-900 via-gray-800 to-gray-900 rounded-lg overflow-hidden relative">
-            <div className="absolute inset-0 shadow-[inset_0_0_20px_rgba(0,0,0,1)] z-10 pointer-events-none" />
-            <motion.div animate={controls3} className="w-full absolute top-[80px]">
-              {renderReelItems()}
-            </motion.div>
-          </div>
-
+          {[0, 1, 2].map((reelIdx) => (
+            <div key={reelIdx} className="flex-1 rounded-xl overflow-hidden relative"
+              style={{ background: "rgba(5,15,8,0.9)", border: reelIdx === 1 ? "1px solid rgba(50,200,80,0.4)" : "1px solid rgba(50,200,80,0.15)" }}>
+              <div className="absolute inset-0 z-10 pointer-events-none"
+                style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.8)" }} />
+              <motion.div
+                className="absolute left-0 right-0"
+                style={{ top: ITEM_H }}
+                animate={stopped[reelIdx]
+                  ? { y: reelTargets[reelIdx] }
+                  : { y: [0, -(SYMBOLS.length * ITEM_H)] }
+                }
+                transition={stopped[reelIdx]
+                  ? { duration: 0.5, ease: "easeOut" }
+                  : { duration: 0.4, repeat: Infinity, ease: "linear" }
+                }
+              >
+                {REEL_ITEMS.map((sym, idx) => (
+                  <div key={idx} className="h-[80px] flex items-center justify-center text-4xl select-none">
+                    {sym.emoji}
+                  </div>
+                ))}
+              </motion.div>
+            </div>
+          ))}
         </div>
 
-        {/* Base decorations */}
-        <div className="mt-8 flex justify-between items-end px-4">
-          <div className="w-4 h-4 rounded-full bg-red-500 animate-pulse-glow" />
-          <div className="w-4 h-4 rounded-full bg-yellow-500 animate-pulse-glow" style={{ animationDelay: '0.5s' }} />
-          <div className="w-4 h-4 rounded-full bg-green-500 animate-pulse-glow" style={{ animationDelay: '1s' }} />
+        {isJackpot && (
+          <div className="mt-4 text-center">
+            <span className="text-2xl font-bold gradient-text-gold animate-pulse">
+              🎉 JACKPOT! 🎉
+            </span>
+          </div>
+        )}
+
+        <div className="mt-6 flex justify-between px-6">
+          {SYMBOLS.map((s) => (
+            <div key={s.emoji} className="flex flex-col items-center gap-1">
+              <span className="text-lg">{s.emoji}</span>
+              <span className="text-[10px] text-muted-foreground font-bold">
+                {s.value >= 1000000 ? `${s.value / 1000000}JT` : `${s.value / 1000}K`}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* SPIN Button */}
       <button
         onClick={spin}
         disabled={isSpinning}
-        className={`
-          relative px-16 py-6 rounded-full font-display font-black text-3xl uppercase tracking-wider
-          transition-all duration-200 overflow-hidden group
-          ${isSpinning 
-            ? 'bg-gray-600 text-gray-400 cursor-not-allowed transform scale-95' 
-            : 'bg-primary text-white hover:scale-105 active:scale-95 shadow-[0_0_40px_hsla(var(--primary)/0.6)]'}
-        `}
+        className="relative px-16 py-5 rounded-full font-display font-black text-2xl uppercase tracking-wider transition-all duration-200 overflow-hidden group"
+        style={isSpinning ? {
+          background: "#1a2a1a",
+          color: "#4a6a4a",
+          cursor: "not-allowed"
+        } : {
+          background: "linear-gradient(135deg, hsl(142,70%,40%) 0%, hsl(142,70%,55%) 100%)",
+          color: "#0a2010",
+          boxShadow: "0 0 40px hsla(142,70%,45%,0.5), 0 4px 20px rgba(0,0,0,0.3)"
+        }}
       >
         {!isSpinning && (
-          <div className="absolute inset-0 bg-white/20 translate-y-[-100%] group-hover:translate-y-[100%] transition-transform duration-700 ease-in-out pointer-events-none" />
+          <div className="absolute inset-0 bg-white/20 -translate-y-full group-hover:translate-y-full transition-transform duration-700 pointer-events-none" />
         )}
-        {isSpinning ? 'Berputar...' : 'SPIN'}
+        {isSpinning ? "Berputar..." : "🎰 SPIN"}
       </button>
 
+      <div className="mt-6 glass-panel rounded-2xl px-6 py-3 text-center max-w-sm">
+        <p className="text-xs text-muted-foreground">
+          <span className="text-secondary font-bold">3 sama</span> = ×5 nilai &nbsp;|&nbsp;
+          <span className="text-secondary font-bold">2 sama</span> = ×2 nilai &nbsp;|&nbsp;
+          <span className="text-muted-foreground">Berbeda</span> = jumlah ketiga
+        </p>
+      </div>
     </div>
   );
 }
