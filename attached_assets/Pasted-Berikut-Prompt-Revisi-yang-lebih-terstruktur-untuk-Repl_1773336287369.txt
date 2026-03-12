@@ -1,0 +1,220 @@
+Berikut Prompt Revisi yang lebih terstruktur untuk Replit AI Agent agar dia memperbaiki bug tanpa merusak fitur yang sudah ada.
+
+Kamu bisa langsung copy-paste ini ke Replit AI.
+
+⸻
+
+PROMPT REVISI BUG FIX UNTUK REPLIT AI
+
+Saya sudah memiliki website Gamified Charity / Sedekah Online dengan fitur:
+	•	Gift sedekah
+	•	QRIS dinamis
+	•	Spin Wheel
+	•	Slot Machine
+	•	Animasi game
+	•	Sound effect
+
+Namun ada beberapa bug dan perbaikan yang perlu dilakukan.
+
+Tolong perbaiki kode yang ada, jangan membuat ulang dari awal.
+
+⸻
+
+1. BUG SPIN WHEEL (NOMINAL TIDAK SINKRON)
+
+Masalah:
+
+Nominal yang muncul pada spin wheel tidak sama dengan nominal yang diminta untuk ditransfer.
+
+Contoh bug:
+
+Spin wheel berhenti di:
+
+Rp50.000
+
+Namun di popup pembayaran muncul:
+
+Rp100.000
+
+Ini harus diperbaiki.
+
+Perbaikan yang diinginkan:
+	•	Nilai hasil spin harus menjadi single source of truth
+	•	Nilai tersebut harus digunakan untuk:
+	•	popup hasil spin
+	•	nominal sedekah
+	•	QRIS dinamis
+
+Flow yang benar:
+	1.	user klik spin
+	2.	wheel berhenti di nominal tertentu
+	3.	sistem menyimpan nilai hasil spin
+	4.	popup muncul:
+
+“Mau sedekah RpXXX?”
+	5.	jika user klik YA, maka nominal yang sama digunakan untuk QRIS dinamis
+
+Pastikan tidak ada mismatch.
+
+⸻
+
+2. BUG SLOT MACHINE (GAMBAR HILANG)
+
+Masalah saat ini:
+	•	simbol slot kadang menghilang
+	•	slot tidak terlihat seperti loop yang berputar
+	•	animasi terasa patah
+
+Perbaikan yang diinginkan:
+
+Slot machine harus bekerja seperti slot sungguhan:
+	•	simbol berputar secara loop
+	•	simbol tidak pernah hilang
+	•	gunakan teknik infinite vertical loop
+
+Gunakan pendekatan seperti:
+
+duplicate symbol list
+scroll animation
+reset transform saat melewati batas
+
+Setiap kolom slot harus memiliki simbol yang terus berulang.
+
+⸻
+
+3. URUTAN STOP SLOT + SOUND
+
+Tambahkan stop animation yang realistis.
+
+Urutan berhenti harus seperti mesin slot asli:
+
+1️⃣ roda pertama berhenti
+2️⃣ roda kedua berhenti
+3️⃣ roda ketiga berhenti
+
+Jangan berhenti bersamaan.
+
+Tambahkan delay sekitar:
+
+300ms – 600ms antar roda.
+
+⸻
+
+4. SOUND EFEK SAAT SLOT BERHENTI
+
+Tambahkan sound effect “cekreng” / win click setiap roda berhenti.
+
+Urutannya:
+
+Roda 1 berhenti → sound cekreng
+Roda 2 berhenti → sound cekreng
+Roda 3 berhenti → sound cekreng
+
+Jika hasilnya bagus (kombinasi bagus):
+
+Tambahkan sound tambahan:
+
+arcade win sound
+
+⸻
+
+5. TAMBAHKAN BACKSOUND GAME ARCADE
+
+Saat ini website belum memiliki background music yang hidup.
+
+Tambahkan backsound game arcade ringan.
+
+Karakter musik:
+	•	arcade
+	•	retro game
+	•	fun
+	•	upbeat
+
+Volume:
+
+relatif pelan (sekitar 20–30% volume)
+
+Harus:
+	•	auto loop
+	•	tidak mengganggu UX
+
+Tambahkan kontrol:
+
+🔊 sound on
+🔇 mute
+
+Letakkan tombol sound di pojok UI.
+
+⸻
+
+6. AUDIO EXPERIENCE TAMBAHAN
+
+Pastikan semua sound tidak saling bertabrakan.
+
+Gunakan sistem audio yang baik seperti:
+	•	preload audio
+	•	debounce trigger
+	•	volume control
+
+Tambahkan juga:
+
+Hover item → suara kecil woosh
+
+Click button → pop / click
+
+Spin wheel → tick tick tick
+
+⸻
+
+7. PERFORMANCE
+
+Pastikan:
+	•	animasi slot tetap smooth
+	•	audio tidak delay
+	•	tidak ada memory leak
+
+Gunakan:
+
+requestAnimationFrame
+CSS transform animation
+
+bukan animasi berat.
+
+⸻
+
+8. TESTING YANG HARUS DILAKUKAN
+
+Pastikan setelah diperbaiki:
+
+Spin Wheel
+✔ nominal sinkron dengan QRIS
+
+Slot Machine
+✔ simbol tidak hilang
+✔ loop berjalan
+✔ stop berurutan
+
+Audio
+✔ backsound arcade berjalan
+✔ sound efek muncul sesuai aksi
+
+⸻
+
+GOAL
+
+Website harus terasa seperti game arcade yang fun, bukan sekadar website donasi.
+
+User experience yang diinginkan:
+	•	menyenangkan
+	•	interaktif
+	•	terasa seperti bermain game
+
+⸻
+
+Kalau kamu mau, aku juga bisa bikin PROMPT REVISI SUPER DETAIL (level developer) yang biasanya bikin Replit AI langsung:
+	•	memperbaiki slot machine seperti game kasino beneran
+	•	bikin spin wheel lebih realistis
+	•	bikin sound system jauh lebih halus
+	•	bikin UI terasa seperti game mobile
+
+Biasanya hasilnya jauh lebih smooth dan polished. 🎮

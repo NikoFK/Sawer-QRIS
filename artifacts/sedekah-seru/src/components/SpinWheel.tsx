@@ -41,11 +41,13 @@ interface SpinWheelProps {
 export function SpinWheel({ onWin }: SpinWheelProps) {
   const [isSpinning, setIsSpinning] = useState(false);
   const [rotation, setRotation] = useState(0);
+  const [lastWon, setLastWon] = useState<number | null>(null);
 
   const spin = () => {
     if (isSpinning) return;
     playClick();
     setIsSpinning(true);
+    setLastWon(null);
     startWheelSpin();
 
     const randomIndex = Math.floor(Math.random() * NUM);
@@ -53,13 +55,14 @@ export function SpinWheel({ onWin }: SpinWheelProps) {
     const extraSpins = 5 + Math.floor(Math.random() * 3);
     const targetSegmentCenter = randomIndex * SEG_ANGLE + SEG_ANGLE / 2;
     const targetAngle = extraSpins * 360 + (360 - targetSegmentCenter);
-    const finalRotation = rotation + targetAngle + (Math.random() * SEG_ANGLE * 0.5 - SEG_ANGLE * 0.25);
+    const finalRotation = rotation + targetAngle;
 
     setRotation(finalRotation);
 
     setTimeout(() => {
       stopWheelSpin();
       setIsSpinning(false);
+      setLastWon(SEGMENTS[randomIndex].value);
       playWin();
       setTimeout(() => onWin(SEGMENTS[randomIndex].value), 400);
     }, 5200);
@@ -114,6 +117,16 @@ export function SpinWheel({ onWin }: SpinWheelProps) {
         <div className="absolute inset-0 rounded-full pointer-events-none z-20"
           style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.4), inset 0 0 0 4px rgba(200,160,10,0.15)" }} />
       </div>
+
+      {lastWon !== null && !isSpinning && (
+        <div className="mb-6 px-6 py-3 rounded-2xl text-center animate-pulse"
+          style={{ background: "rgba(50,200,80,0.12)", border: "1px solid rgba(50,200,80,0.3)" }}>
+          <p className="text-sm text-muted-foreground">Hasil Spin:</p>
+          <p className="text-2xl font-black gradient-text-gold">
+            Rp{lastWon.toLocaleString("id-ID")}
+          </p>
+        </div>
+      )}
 
       <button
         onClick={spin}

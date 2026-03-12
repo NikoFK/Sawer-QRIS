@@ -252,6 +252,7 @@ export function ThankYouModal({ isOpen, amount, onClose }: ThankYouModalProps) {
       const timer = setTimeout(onClose, 9000);
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [isOpen, onClose]);
 
   return (
