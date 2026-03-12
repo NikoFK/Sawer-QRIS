@@ -1,0 +1,12 @@
+packages:
+  "canvas-confetti": "For celebratory confetti animations on successful donation"
+  "@types/canvas-confetti": "Types for canvas-confetti"
+  "framer-motion": "For advanced fluid animations, layout transitions, and interactive game elements"
+  "clsx": "For constructing class names conditionally"
+  "tailwind-merge": "For merging tailwind classes safely"
+  "lucide-react": "For beautiful icons"
+
+notes:
+  - This is a frontend-only gamified charity app using React state for navigation.
+  - No backend integration is required.
+  - Design focuses heavily on glassmorphism, neon glows, and fluid animations.

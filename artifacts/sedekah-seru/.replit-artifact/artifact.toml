@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Sedekah Seru"
+version = "1.0.0"
+id = "artifacts/sedekah-seru"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 19957
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/sedekah-seru run dev"
+
+[services.env]
+PORT = "19957"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/sedekah-seru", "run", "build"]
+publicDir = "artifacts/sedekah-seru/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"

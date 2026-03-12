@@ -1,0 +1,425 @@
+Berikut prompt lengkap yang bisa langsung kamu tempel ke Replit AI / Replit Agent supaya dia membuat website sedekah online berbasis game yang seru sesuai ide kamu. Aku sudah buat sangat detail supaya AI langsung generate full stack + UI + logic.
+
+⸻
+
+PROMPT UNTUK REPLIT AI AGENT
+
+Buatkan website full-stack modern dengan konsep Gamified Charity / Sedekah Online.
+
+Website ini bukan sekadar donasi biasa, tetapi dibuat seperti pengalaman bermain game yang seru, fun, dan meriah.
+
+Gunakan teknologi modern:
+	•	Frontend: Next.js / React
+	•	Styling: TailwindCSS
+	•	UI Effects: Glassmorphism / Liquid Glass UI
+	•	Animation: Framer Motion
+	•	Confetti effect: canvas-confetti
+	•	Backend: Node.js API
+	•	Payment: QRIS Dynamic Generator
+	•	State: React hooks
+
+Desain harus colorful, fun, playful seperti UI game.
+
+⸻
+
+KONSEP WEBSITE
+
+Website ini adalah platform sedekah online dengan cara yang menyenangkan seperti bermain game.
+
+User bisa:
+	1.	memilih sedekah seperti gift dalam game
+	2.	mencari nominal sedekah
+	3.	spin game untuk menentukan nominal sedekah
+	4.	melihat animasi perayaan setelah sedekah
+
+User experience harus terasa seperti memberi gift di live streaming atau game reward system.
+
+⸻
+
+STYLE DESIGN
+
+Gunakan desain:
+
+Liquid Glass UI + Gaming Style
+
+Ciri desain:
+	•	glassmorphism
+	•	transparan
+	•	glow
+	•	neon gradient
+	•	rounded card
+	•	floating UI
+	•	efek blur
+	•	efek kilau
+	•	animasi hover
+
+Palet warna:
+	•	neon blue
+	•	purple
+	•	pink
+	•	gold
+	•	emerald
+
+Background:
+	•	gradient
+	•	particle animation
+	•	floating icons
+
+Website harus terasa:
+	•	fun
+	•	meriah
+	•	playful
+	•	modern
+
+Seperti UI game mobile.
+
+⸻
+
+HALAMAN UTAMA
+
+Di homepage tampilkan:
+
+Title besar:
+
+“Sedekah Seru 🎁”
+
+Subtitle:
+
+“Berbagi kebaikan dengan cara yang menyenangkan”
+
+Tampilkan:
+	•	Search sedekah
+	•	Grid pilihan sedekah
+	•	Tombol “Spin Sedekah”
+
+⸻
+
+SISTEM PILIHAN SEDEKAH
+
+Buat grid card gift seperti marketplace item.
+
+Setiap item memiliki:
+	•	icon
+	•	nama gift
+	•	harga
+
+Contoh kategori:
+
+Sedekah Uang
+
+Gunakan icon uang.
+
+Nominal:
+
+Rp5.000
+Rp20.000
+Rp50.000
+Rp100.000
+Rp150.000
+Rp500.000
+Rp1.000.000
+Rp2.000.000
+Rp3.000.000
+Rp4.000.000
+Rp5.000.000
+Rp10.000.000
+Rp15.000.000
+Rp20.000.000
+Rp25.000.000
+
+⸻
+
+Sedekah Barang
+
+Gunakan icon gift lucu.
+
+Contoh:
+
+Mainan mobil 🚗
+Boneka 🧸
+Sepeda 🚲
+TV 📺
+Kulkas 🧊
+Laptop 💻
+Emas 🪙
+
+Tetapi tetap gunakan nilai uang sebagai harga sedekah.
+
+⸻
+
+SEARCH SYSTEM
+
+Tambahkan:
+
+search bar
+
+User bisa mencari:
+	•	nominal
+	•	nama gift
+
+Tambahkan juga filter:
+
+Sort by:
+	•	Termurah
+	•	Termahal
+	•	Random
+
+⸻
+
+INTERAKSI SAAT USER CLICK ITEM
+
+Saat item diklik muncul popup modal.
+
+Isi popup:
+
+“Apakah ingin bersedekah sebesar RpXXX?”
+
+Tombol:
+
+YA
+CARI YANG LAIN
+TUTUP
+
+Jika klik YA lanjut ke pembayaran.
+
+⸻
+
+SISTEM PEMBAYARAN
+
+Gunakan QRIS pembayaran.
+
+Flow:
+	1.	tampilkan QRIS
+	2.	tampilkan nominal sedekah
+	3.	user scan QRIS
+	4.	tombol
+
+“Sudah transfer?”
+
+atau
+
+“Batal”
+
+Jika klik sudah transfer, lanjut ke halaman terima kasih.
+
+QRIS harus support dynamic amount berdasarkan nominal gift.
+
+Sediakan placeholder function:
+
+generateDynamicQRIS(amount)
+
+Karena nanti QRIS asli akan diganti.
+
+⸻
+
+HALAMAN TERIMA KASIH
+
+Tampilkan:
+
+animasi confetti
+lampu berkedip
+emoji perayaan
+
+Tulisan:
+
+“Terima kasih atas sedekahmu!”
+
+“Sedekah ini sangat berarti bagi orang lain.”
+
+Tombol:
+
+Sedekah Lagi
+Cari Sedekah Lain
+
+⸻
+
+MODE GAME
+
+Tambahkan menu:
+
+“Game Sedekah 🎰”
+
+Berisi 2 game.
+
+⸻
+
+GAME 1: SLOT MACHINE
+
+Buat slot machine seperti kasino.
+
+3 slot berputar.
+
+Isi angka sedekah seperti:
+
+5k
+20k
+50k
+100k
+500k
+1jt
+2jt
+3jt
+5jt
+10jt
+
+Saat spin berhenti muncul hasil.
+
+Popup:
+
+“Kamu mendapatkan sedekah RpXXX”
+
+Tombol:
+
+Sedekah Sekarang
+Spin Lagi
+Tutup
+
+⸻
+
+GAME 2: SPIN WHEEL
+
+Wheel of fortune.
+
+Roda berisi nominal:
+
+5k
+20k
+50k
+100k
+500k
+1jt
+2jt
+3jt
+5jt
+10jt
+15jt
+20jt
+
+Saat diputar roda berhenti di satu angka.
+
+Popup:
+
+“Mau sedekah RpXXX?”
+
+Tombol:
+
+YA
+SPIN LAGI
+TUTUP
+
+⸻
+
+UX ANIMATION
+
+Gunakan animasi:
+
+hover card scale
+pop animation
+slot spinning animation
+wheel spinning animation
+confetti animation
+glow button
+
+⸻
+
+TAMBAHAN FUN FEATURE
+
+Tambahkan:
+
+✨ suara kecil saat klik
+✨ efek sparkle saat hover
+✨ progress total sedekah (optional)
+
+⸻
+
+RESPONSIVE
+
+Website harus:
+	•	mobile friendly
+	•	tablet friendly
+	•	desktop friendly
+
+Karena banyak user mobile.
+
+⸻
+
+STRUKTUR PROJECT
+
+Buat folder:
+
+/components
+/pages
+/styles
+/utils
+/api
+
+⸻
+
+COMPONENT YANG HARUS ADA
+
+GiftCard
+SearchBar
+SpinWheel
+SlotMachine
+PaymentModal
+ThankYouModal
+QRISDisplay
+
+⸻
+
+KODE HARUS
+	•	clean
+	•	modular
+	•	mudah di edit
+	•	mudah ganti QRIS
+
+⸻
+
+GOAL WEBSITE
+
+Website ini dibuat untuk:
+
+“Mendorong orang bersedekah dengan cara yang menyenangkan seperti bermain game.”
+
+User harus merasa:
+	•	seru
+	•	ringan
+	•	tidak terasa seperti donasi berat
+
+⸻
+
+OUTPUT
+
+Buat:
+	•	full working web
+	•	modern UI
+	•	clean code
+	•	ready to deploy
+
+⸻
+
+CATATAN
+
+Gunakan placeholder untuk QRIS.
+
+Nanti QRIS asli akan diganti.
+
+⸻
+
+TAMBAHAN OPSIONAL
+
+Jika memungkinkan tambahkan:
+	•	leaderboard sedekah
+	•	efek suara
+	•	dark mode
+
+⸻
+
+Kalau kamu mau, aku juga bisa bantu buat:
+	•	versi prompt yang lebih gila lagi (AI level startup)
+	•	nama web yang catchy
+	•	UX flow biar viral
+	•	cara bikin QRIS dinamis tanpa merchant
+	•	fitur yang bikin web ini viral di TikTok
+
+Karena idemu ini jujur sangat berpotensi viral kalau dibikin benar. 🚀
