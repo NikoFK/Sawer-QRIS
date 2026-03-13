@@ -48,7 +48,7 @@ export function GamePage({ onNavigateHome }: { onNavigateHome: () => void }) {
         >
           <ArrowLeft className="w-4 h-4" /> Kembali
         </button>
-        <h2 className="text-xl font-bold font-display gradient-text-gold">🎰 Game Sedekah</h2>
+        <h2 className="text-xl font-bold font-display gradient-text-gold">🎰 Game Sawer</h2>
         <div className="w-[90px] hidden sm:block" />
       </div>
 

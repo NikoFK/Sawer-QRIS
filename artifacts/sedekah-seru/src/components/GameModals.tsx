@@ -48,10 +48,10 @@ export function ConfirmModal({ isOpen, amount, itemName, icon = "💵", onConfir
               className="text-6xl mb-4">{icon}
             </motion.span>
             <h3 className="text-2xl font-display font-bold mb-2" style={{ color: "hsl(45,90%,88%)" }}>
-              Konfirmasi Sedekah
+              Konfirmasi Sawer 🎉
             </h3>
             <p className="text-muted-foreground mb-6">
-              {itemName ? `Sedekah ${itemName} sebesar` : "Apakah kamu ingin bersedekah sebesar"}
+              {itemName ? `Sawer ${itemName} sebesar` : "Mau sawer sebesar"}
               <span className="text-2xl font-black block mt-2 gradient-text-gold">
                 {formatRupiah(amount)}
               </span>
@@ -67,7 +67,7 @@ export function ConfirmModal({ isOpen, amount, itemName, icon = "💵", onConfir
                   boxShadow: "0 0 20px hsla(142,70%,45%,0.4)"
                 }}
               >
-                <HandHeart className="w-5 h-5" /> ✅ YA, Sedekah!
+                <HandHeart className="w-5 h-5" /> 💸 YA, Sawer Sekarang!
               </button>
               <button
                 onClick={() => { playClick(); onCancel(); }}
@@ -135,7 +135,7 @@ export function PaymentModal({ isOpen, amount, onSuccess, onCancel }: PaymentMod
               style={{ background: "linear-gradient(90deg, hsl(45,95%,52%), hsl(142,70%,45%))" }} />
 
             <h3 className="text-xl font-display font-bold mb-1 text-center" style={{ color: "hsl(45,90%,88%)" }}>
-              🔐 Scan QRIS untuk Sedekah
+              🔐 Scan QRIS untuk Sawer
             </h3>
             <p className="text-xs text-muted-foreground mb-4 text-center">
               FKS Projects, Rungkut · NMID: ID1025372426292
@@ -174,7 +174,7 @@ export function PaymentModal({ isOpen, amount, onSuccess, onCancel }: PaymentMod
 
             <div className="rounded-xl px-4 py-3 w-full text-center mb-5"
               style={{ background: "rgba(200,160,10,0.12)", border: "1px solid rgba(200,160,10,0.3)" }}>
-              <p className="text-xs mb-1" style={{ color: "hsl(45,70%,60%)" }}>Nominal Sedekah</p>
+              <p className="text-xs mb-1" style={{ color: "hsl(45,70%,60%)" }}>Nominal Sawer</p>
               <p className="text-2xl font-black gradient-text-gold">{formatRupiah(amount)}</p>
             </div>
 
